@@ -3,22 +3,22 @@ KERNELRELEASE ?= $(shell uname -r)
 
 snd-soc-wm8960-objs := wm8960.o
 obj-m += snd-soc-wm8960.o
-dtbo-y += wm8960.dtbo
 
-targets += $(dtbo-y)
+DTC ?= dtc
 
-# Gracefully supporting the new always-y without cutting off older target with kernel 4.x
-ifeq ($(firstword $(subst ., ,$(KERNELRELEASE))),4)
-	always := $(dtbo-y)
-else
-	always-y := $(dtbo-y)
-endif
+all: modules dtbo
 
-all:
+modules:
 	make -C /usr/src/linux-headers-$(KERNELRELEASE) M=$(shell pwd) modules
+
+dtbo: wm8960.dtbo
+
+wm8960.dtbo: wm8960-overlay.dts
+	$(DTC) -@ -I dts -O dtb -o $@ $<
 
 clean:
 	make -C /usr/src/linux-headers-$(KERNELRELEASE) M=$(shell pwd) clean
+	rm -f wm8960.dtbo
 
 install: snd-soc-wm8960.ko wm8960.dtbo
 	cp snd-soc-wm8960.ko /lib/modules/$(KERNELRELEASE)/kernel/sound/soc/codecs/
